@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-15
+
+### Added
+
+- **Image Preprocessing (`src/preprocess/`)**:
+  - EXIF orientation normalization, 1-channel grayscale conversion, mild percentile normalization (`{ lower: 2, upper: 98 }`), gentle contrast, and mild unsharp-mask sharpening tuned to preserve thin Myanmar (`mya`) and Thai (`tha`) diacritics/vowels.
+  - Safe resolution scaling (`minWidth`, `targetWidth`, `maxUpscaleFactor`, `maxWidth`, `maxHeight`), optional `cropRegion`, optional QR/header sub-region extraction, and preprocessing timing/dimension diagnostics.
+- **QR & EMVCo Decoding (`src/qr/`)**:
+  - Multi-pass QR decoding via `jsqr` (`full_frame`, `lower_half`, `lower_right`, `lower_left`, `center`, plus contrast-enhanced fallback passes) with per-pass timing diagnostics.
+  - EMVCo Merchant-Presented QR (Thai PromptPay) and Thai Bank Slip Verification Mini-QR TLV parser with CRC16-CCITT checksum verification.
+- **Pluggable Local OCR Engine (`src/ocr/`)**:
+  - Clean `OcrEngine` interface (`recognize(image, langs)`) and default `TesseractJsEngine` implementation supporting `eng`, `mya`, and `tha` with reusable workers and normalized word/line confidences.
+- **Provider Detection & Modular Parsers (`src/parsers/`)**:
+  - Auto-detection and rule parsers for `kbzpay`, `wavepay`, `promptpay`, and fallback `unknown` / basic retail receipts, plus `registerParser(parser)` for custom user-defined providers.
+  - Myanmar (`၀-၉`) and Thai (`๐-٩`) script-digit normalization, targeted OCR lookalike cleanup (`O`/`0`, `l`/`I`/`1`, `S`/`5`) without corrupting merchant/sender names, multiline label-to-value extraction with empty-label guards, and Thai Buddhist Era (`BE`) to ISO-8601 date conversion.
+  - Calibrated `confidence` scoring (`0..1`) with required-field ceilings and structured warning codes (`[MISSING_AMOUNT]`, `[MISSING_TRANSACTION_ID]`, `[MISSING_TIMESTAMP]`, `[MISSING_RECEIVER]`, `[CURRENCY_INFERRED]`, `[LOW_OCR_CONFIDENCE]`, `[QR_CRC_INVALID]`, `[UNKNOWN_PROVIDER]`).
+- **Strict Schema Validation (`src/schema.ts`)**:
+  - Strict Zod validation via `ParsedSlipSchema` and `ParsedSlipDiagnosticsSchema`.
+- **SDK, CLI & Local Benchmark (`src/index.ts`, `src/cli.ts`, `src/benchmark.ts`)**:
+  - ESM TypeScript SDK (`parseSlip`, `createParser`, `registerParser`) targeting Node.js 20+.
+  - CLI binary `sea-slip-parser` with single-slip parsing (`--provider`, `--langs`, `--min-width`, `--max-width`, `--target-width`, `--qr-strategy`, `--no-qr`, `--json`, `--debug`, `SEA_SLIP_SAMPLE_PATH`) and `benchmark <dir>` subcommand for private local accuracy/latency evaluation.
