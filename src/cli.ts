@@ -3,7 +3,7 @@ import { formatBenchmarkReport, runBenchmark } from "./benchmark.js";
 import { createParser } from "./pipeline.js";
 import type { ParsedSlip, PreprocessOptions, QrDecodeStrategy } from "./types.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 
 const HELP_TEXT = `
 sea-slip-parser v${VERSION}

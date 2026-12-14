@@ -1,6 +1,6 @@
 {
   "name": "@chanminko/sea-slip-parser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Offline-first Southeast Asia payment slip and receipt parser library and CLI (KBZPay, WavePay, Thai PromptPay)",
   "type": "module",
   "license": "MIT",
@@ -29,7 +29,7 @@
     }
   },
   "bin": {
-    "sea-slip-parser": "./dist/cli.js"
+    "sea-slip-parser": "dist/cli.js"
   },
   "files": [
     "dist",
