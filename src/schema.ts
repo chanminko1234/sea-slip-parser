@@ -1,5 +1,18 @@
 import { z } from "zod";
 
+export const KnownProviderSchema = z.enum([
+  "kbzpay",
+  "wavepay",
+  "cbpay",
+  "ayapay",
+  "promptpay",
+  "kplus",
+  "scbeasy",
+  "unknown",
+]);
+
+export const ProviderSchema = z.union([KnownProviderSchema, z.string().min(1)]);
+
 export const DocumentTypeSchema = z.enum(["payment_slip", "receipt", "unknown"]);
 
 export const CurrencySchema = z.enum(["MMK", "THB", "USD"]).nullable();
@@ -77,7 +90,7 @@ export const ParsedSlipDiagnosticsSchema = z
 
 export const ParsedSlipSchema = z
   .object({
-    provider: z.string().min(1),
+    provider: ProviderSchema,
     documentType: DocumentTypeSchema,
     transactionId: z.string().min(1).nullable(),
     amount: z.number().finite().nonnegative().nullable(),

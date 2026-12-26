@@ -262,18 +262,130 @@ Transaction Time: 14/12/2026 10:35:22
     expect(result.confidence).toBeLessThanOrEqual(0.8);
   });
 
+  it("parses CB Pay slip with Myanmar digits and noisy OCR", () => {
+    const cbpaySlip = `
+CB Pay
+CB Bank
+Transfer Successful
+Amount: ၁၂၅,၀၀၀.၀၀ MMK
+Fee: 0 MMK
+Transaction Ref: CB2O26l226OOO1
+From Account: Daw Mya
+To Account: U Demo Merchant
+Date/Time: 26/12/2026 09:45:10
+`;
+    const result = parser.parseFromContext(makeOcrResult(cbpaySlip, 0.91));
+
+    expect(result.provider).toBe("cbpay");
+    expect(result.documentType).toBe("payment_slip");
+    expect(result.transactionId).toBe("CB202612260001");
+    expect(result.amount).toBe(125000);
+    expect(result.currency).toBe("MMK");
+    expect(result.senderName).toBe("Daw Mya");
+    expect(result.receiverName).toBe("U Demo Merchant");
+    expect(result.timestamp).toBe("2026-12-26T09:45:10+06:30");
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("parses AYA Pay slip with multiline fields", () => {
+    const ayapaySlip = `
+AYA Pay
+Payment Successful
+Amount
+85,500 Ks
+Transaction ID
+AYA9876543210
+From
+Ko Demo
+To
+SOE ELECTRONICS
+Transaction Time
+26-Dec-2026 11:20 AM
+`;
+    const result = parser.parseFromContext(makeOcrResult(ayapaySlip, 0.92));
+
+    expect(result.provider).toBe("ayapay");
+    expect(result.documentType).toBe("payment_slip");
+    expect(result.transactionId).toBe("AYA9876543210");
+    expect(result.amount).toBe(85500);
+    expect(result.currency).toBe("MMK");
+    expect(result.senderName).toBe("Ko Demo");
+    expect(result.receiverName).toBe("SOE ELECTRONICS");
+    expect(result.timestamp).toBe("2026-12-26T11:20:00+06:30");
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("parses K PLUS (Kasikornbank) slip with Thai BE date and bank-004 mini-QR", () => {
+    const kplusSlip = `
+K PLUS
+โอนเงินสำเร็จ
+26 ธ.ค. 2569 15:40
+จาก: SOMCHAI DEMO
+ไปยัง: BKK BOOKSHOP
+จำนวนเงิน: 1,450.00 บาท
+ค่าธรรมเนียม: 0.00 บาท
+เลขที่รายการ: 016359154000APM00999
+`;
+    const qrPayload = buildSyntheticThaiSlipVerifyQr("004", "016359154000APM00999");
+    const result = parser.parseFromContext(makeOcrResult(kplusSlip, 0.93), {
+      rawPayload: qrPayload,
+      format: "emvco",
+      emvco: parseEmvCoQr(qrPayload),
+    });
+
+    expect(result.provider).toBe("kplus");
+    expect(result.documentType).toBe("payment_slip");
+    expect(result.transactionId).toBe("016359154000APM00999");
+    expect(result.amount).toBe(1450);
+    expect(result.currency).toBe("THB");
+    expect(result.senderName).toBe("SOMCHAI DEMO");
+    expect(result.receiverName).toBe("BKK BOOKSHOP");
+    expect(result.timestamp).toBe("2026-12-26T15:40:00+07:00");
+    expect(result.confidence).toBeGreaterThan(0.95);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("parses SCB EASY slip with Thai digits and bank-014 mini-QR", () => {
+    const scbSlip = `
+SCB EASY
+โอนเงินสำเร็จ
+๒๖ ธ.ค. ๒๕๖๙ - ๑๖:๑๕
+จาก: NATTAPONG DEMO
+ไปยัง: SILOM BAKERY
+จำนวนเงิน: ๓๒๐.๕๐ บาท
+รหัสอ้างอิง: 20261226SCB00001234
+`;
+    const qrPayload = buildSyntheticThaiSlipVerifyQr("014", "20261226SCB00001234");
+    const result = parser.parseFromContext(makeOcrResult(scbSlip, 0.91), {
+      rawPayload: qrPayload,
+      format: "emvco",
+      emvco: parseEmvCoQr(qrPayload),
+    });
+
+    expect(result.provider).toBe("scbeasy");
+    expect(result.documentType).toBe("payment_slip");
+    expect(result.transactionId).toBe("20261226SCB00001234");
+    expect(result.amount).toBe(320.5);
+    expect(result.currency).toBe("THB");
+    expect(result.senderName).toBe("NATTAPONG DEMO");
+    expect(result.receiverName).toBe("SILOM BAKERY");
+    expect(result.timestamp).toBe("2026-12-26T16:15:00+07:00");
+    expect(result.confidence).toBeGreaterThan(0.95);
+    expect(result.warnings).toEqual([]);
+  });
+
   it("supports custom user-registered parsers via registerParser()", () => {
     const customParser: ProviderParser = {
-      name: "ayapay",
+      name: "uabpay",
       priority: 120,
       detect(ctx) {
-        return /\bAYA\s*Pay\b/i.test(ctx.normalizedText) ? 0.95 : 0;
+        return /\bUAB\s*Pay\b/i.test(ctx.normalizedText) ? 0.95 : 0;
       },
       parse(ctx) {
         return {
-          provider: "ayapay",
+          provider: "uabpay",
           documentType: "payment_slip",
-          transactionId: "AYA-0001",
+          transactionId: "UAB-0001",
           amount: 10000,
           currency: "MMK",
           senderName: "Sender",
@@ -289,12 +401,12 @@ Transaction Time: 14/12/2026 10:35:22
     registerParser(customParser);
     try {
       const customInstance = createParser();
-      const result = customInstance.parseFromContext(makeOcrResult("AYA Pay\nTransfer Complete"));
-      expect(result.provider).toBe("ayapay");
-      expect(result.transactionId).toBe("AYA-0001");
+      const result = customInstance.parseFromContext(makeOcrResult("UAB Pay\nTransfer Complete"));
+      expect(result.provider).toBe("uabpay");
+      expect(result.transactionId).toBe("UAB-0001");
       expect(result.amount).toBe(10000);
     } finally {
-      unregisterParser("ayapay");
+      unregisterParser("uabpay");
     }
   });
 });

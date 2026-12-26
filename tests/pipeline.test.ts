@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createParser, parseSlip, type OcrEngine } from "../src/index.js";
+import { createParser, parseBatch, parseSlip, type OcrEngine } from "../src/index.js";
 import {
   buildSyntheticPromptPayQr,
   KBZPAY_HAPPY_TEXT,
@@ -101,5 +101,71 @@ describe("Full pipeline (parseSlip & createParser)", () => {
         ocrEngine: createMockEngine(KBZPAY_HAPPY_TEXT),
       }),
     ).rejects.toThrow(/Unknown provider "nonexistent-provider"/);
+  });
+
+  it("processes parseBatch() with bounded concurrency, input-order preservation, error isolation, and progress callbacks", async () => {
+    const img1 = await generatePlainImageBuffer(300, 500);
+    const img2 = await generatePlainImageBuffer(300, 500);
+    const img3 = await generatePlainImageBuffer(300, 500);
+
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let callCount = 0;
+
+    const delayedEngine: OcrEngine = {
+      name: "delayed-mock",
+      async recognize(_image, langs) {
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        const myCall = ++callCount;
+        // First item takes longer than third to prove output order still matches input order
+        await new Promise((r) => setTimeout(r, myCall === 1 ? 40 : 10));
+        inFlight--;
+        return {
+          ...makeOcrResult(KBZPAY_HAPPY_TEXT, 0.94),
+          engine: "delayed-mock",
+          languages: langs,
+        };
+      },
+    };
+
+    const progressEvents: Array<{ completed: number; total: number; index: number; ok: boolean }> =
+      [];
+
+    const results = await parseBatch([img1, "/nonexistent/path/slip.png", img2, img3], {
+      concurrency: 2,
+      skipQr: true,
+      ocrEngine: delayedEngine,
+      onProgress(ev) {
+        progressEvents.push({
+          completed: ev.completed,
+          total: ev.total,
+          index: ev.index,
+          ok: ev.item.ok,
+        });
+      },
+    });
+
+    expect(results).toHaveLength(4);
+    expect(maxInFlight).toBeLessThanOrEqual(2);
+    expect(progressEvents).toHaveLength(4);
+    expect(progressEvents.map((e) => e.completed)).toEqual([1, 2, 3, 4]);
+
+    expect(results[0]?.ok).toBe(true);
+    expect(results[0]?.index).toBe(0);
+    if (results[0]?.ok) {
+      expect(results[0].result.provider).toBe("kbzpay");
+      expect(results[0].result.amount).toBe(50000);
+    }
+
+    // Per-item error isolation: missing file fails cleanly without aborting batch
+    expect(results[1]?.ok).toBe(false);
+    expect(results[1]?.index).toBe(1);
+    if (results[1] && !results[1].ok) {
+      expect(results[1].error).toMatch(/ENOENT|no such file/i);
+    }
+
+    expect(results[2]?.ok).toBe(true);
+    expect(results[3]?.ok).toBe(true);
   });
 });

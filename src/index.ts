@@ -1,6 +1,7 @@
 // Public SDK entry point
 export {
   createParser,
+  parseBatch,
   parseSlip,
   SlipParser,
   type PipelineRuntimeDiagnostics,
@@ -8,9 +9,11 @@ export {
 export {
   CurrencySchema,
   DocumentTypeSchema,
+  KnownProviderSchema,
   ParsedSlipDiagnosticsSchema,
   ParsedSlipSchema,
   PreprocessDiagnosticsSchema,
+  ProviderSchema,
   QrDiagnosticsSchema,
   QrPassAttemptSchema,
   validateParsedSlip,
@@ -24,25 +27,44 @@ export {
   parseEmvCoQr,
   parseTlv,
 } from "./qr/index.js";
-export { TesseractJsEngine, type TesseractJsEngineOptions } from "./ocr/index.js";
 export {
+  NativeTesseractEngine,
+  parseTesseractTsv,
+  TesseractJsEngine,
+  type NativeTesseractEngineOptions,
+  type NativeTesseractRunInput,
+  type NativeTesseractRunOutput,
+  type NativeTesseractRunner,
+  type TesseractJsEngineOptions,
+} from "./ocr/index.js";
+export {
+  ayapayParser,
+  cbpayParser,
   defaultRegistry,
   DETECTION_THRESHOLD,
   genericParser,
   kbzpayParser,
+  kplusParser,
   ParserRegistry,
   promptpayParser,
   registerParser,
+  scbeasyParser,
   unregisterParser,
   wavepayParser,
   type DetectionMatch,
 } from "./parsers/index.js";
 export type {
+  BatchItemFailure,
+  BatchItemResult,
+  BatchItemSuccess,
+  BatchParseOptions,
+  BatchProgressEvent,
   BoundingBox,
   Currency,
   DocumentType,
   EmvCoQrData,
   ImageInput,
+  KnownProvider,
   NormalizeConfig,
   OcrEngine,
   OcrLine,

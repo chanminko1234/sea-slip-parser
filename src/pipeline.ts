@@ -5,6 +5,8 @@ import { preprocessImage } from "./preprocess/index.js";
 import { decodeQrWithDiagnostics } from "./qr/index.js";
 import { validateParsedSlip } from "./schema.js";
 import type {
+  BatchItemResult,
+  BatchParseOptions,
   ImageInput,
   OcrEngine,
   OcrResult,
@@ -194,6 +196,72 @@ export class SlipParser {
     });
   }
 
+  /**
+   * Parses multiple slip/receipt images with bounded concurrency, per-item error
+   * isolation, and optional progress reporting while preserving input order.
+   */
+  public async parseBatch(
+    inputs: readonly ImageInput[],
+    options: BatchParseOptions = {},
+  ): Promise<BatchItemResult[]> {
+    const total = inputs.length;
+    if (total === 0) {
+      return [];
+    }
+
+    const { concurrency = 2, onProgress, ...parseOptions } = options;
+    const workerCount = Math.min(total, Math.max(1, Math.floor(concurrency)));
+    const results = new Array<BatchItemResult>(total);
+
+    let nextIndex = 0;
+    let completed = 0;
+
+    const runWorker = async (): Promise<void> => {
+      while (true) {
+        const currentIndex = nextIndex;
+        if (currentIndex >= total) break;
+        nextIndex++;
+
+        const input = inputs[currentIndex]!;
+        const itemStart = performance.now();
+        let item: BatchItemResult;
+
+        try {
+          const parsed = await this.parseSlip(input, parseOptions);
+          const durationMs = Math.round((performance.now() - itemStart) * 100) / 100;
+          item = {
+            index: currentIndex,
+            input,
+            ok: true,
+            result: parsed,
+            durationMs,
+          };
+        } catch (err: unknown) {
+          const durationMs = Math.round((performance.now() - itemStart) * 100) / 100;
+          item = {
+            index: currentIndex,
+            input,
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+            durationMs,
+          };
+        }
+
+        results[currentIndex] = item;
+        completed++;
+        onProgress?.({
+          completed,
+          total,
+          index: currentIndex,
+          item,
+        });
+      }
+    };
+
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+    return results;
+  }
+
   public async terminate(): Promise<void> {
     if (this.ocrEngine.terminate) {
       await this.ocrEngine.terminate();
@@ -229,4 +297,17 @@ export async function parseSlip(
   const engine = options.ocrEngine ?? getDefaultOcrEngine();
   const parser = new SlipParser({ ocrEngine: engine }, defaultRegistry);
   return parser.parseSlip(input, options);
+}
+
+/**
+ * Convenience top-level function to parse a batch of payment slip or receipt images
+ * with bounded concurrency and per-item error isolation.
+ */
+export async function parseBatch(
+  inputs: readonly ImageInput[],
+  options: BatchParseOptions = {},
+): Promise<BatchItemResult[]> {
+  const engine = options.ocrEngine ?? getDefaultOcrEngine();
+  const parser = new SlipParser({ ocrEngine: engine }, defaultRegistry);
+  return parser.parseBatch(inputs, options);
 }

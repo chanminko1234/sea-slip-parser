@@ -1,7 +1,11 @@
 import type { ParserContext, ProviderParser } from "../types.js";
+import { ayapayParser } from "./ayapay.js";
+import { cbpayParser } from "./cbpay.js";
 import { genericParser } from "./generic.js";
 import { kbzpayParser } from "./kbzpay.js";
+import { kplusParser } from "./kplus.js";
 import { promptpayParser } from "./promptpay.js";
+import { scbeasyParser } from "./scbeasy.js";
 import { wavepayParser } from "./wavepay.js";
 
 export const DETECTION_THRESHOLD = 0.35;
@@ -87,7 +91,11 @@ export class ParserRegistry {
 export const defaultRegistry = new ParserRegistry([
   kbzpayParser,
   wavepayParser,
+  cbpayParser,
+  ayapayParser,
   promptpayParser,
+  kplusParser,
+  scbeasyParser,
 ]);
 
 /**
@@ -104,5 +112,14 @@ export function unregisterParser(name: string): boolean {
   return defaultRegistry.unregister(name);
 }
 
-export { genericParser, kbzpayParser, promptpayParser, wavepayParser };
+export {
+  ayapayParser,
+  cbpayParser,
+  genericParser,
+  kbzpayParser,
+  kplusParser,
+  promptpayParser,
+  scbeasyParser,
+  wavepayParser,
+};
 export * from "./utils.js";

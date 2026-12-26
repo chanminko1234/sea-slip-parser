@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- **Regional Provider Parsers (`src/parsers/`)**:
+  - Added built-in auto-detection and modular parsers for Myanmar wallets/banks: `cbpay` (CB Pay / CB Bank) and `ayapay` (AYA Pay / AYA Bank).
+  - Added built-in auto-detection and modular parsers for Thailand banks: `kplus` (K PLUS / Kasikornbank, bank code `004`) and `scbeasy` (SCB EASY / Siam Commercial Bank, bank code `014`).
+  - Exported `KnownProviderSchema` and `ProviderSchema` in `src/schema.ts` while preserving full custom provider compatibility via `registerParser()`.
+- **Native Tesseract CLI OCR Engine (`src/ocr/native-tesseract.ts`)**:
+  - Added `NativeTesseractEngine` implementing `OcrEngine` over stdin/stdout TSV mode with configurable `binaryPath`, `psm`, `oem`, `tessdataDir`, `timeoutMs`, `extraArgs`, and clear missing-binary error diagnostics.
+- **Batch Processing Helper (`src/pipeline.ts`, `src/index.ts`)**:
+  - Added `parseBatch(inputs, options?)` (both standalone and on `SlipParser`) with bounded concurrency (`concurrency`, default `2`), per-item error isolation, input-order preservation, and `onProgress` callback.
+- **Contributor Guide (`CONTRIBUTING.md`)**:
+  - Added `CONTRIBUTING.md` covering new provider parser guidelines, strict privacy/anonymized fixture rules, and the verification gate.
+
 ## [0.1.1] - 2026-12-15
 
 ### Fixed

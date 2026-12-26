@@ -3,7 +3,7 @@ import { formatBenchmarkReport, runBenchmark } from "./benchmark.js";
 import { createParser } from "./pipeline.js";
 import type { ParsedSlip, PreprocessOptions, QrDecodeStrategy } from "./types.js";
 
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 
 const HELP_TEXT = `
 sea-slip-parser v${VERSION}
@@ -19,7 +19,8 @@ Commands:
                           of slip images paired with optional <basename>.json ground truth
 
 Options:
-  --provider <name>       Provider parser: auto | kbzpay | wavepay | promptpay | unknown (default: auto)
+  --provider <name>       Provider parser: auto | kbzpay | wavepay | cbpay | ayapay |
+                          promptpay | kplus | scbeasy | unknown (default: auto)
   --langs <codes>         OCR languages separated by '+' or ',' (default: eng)
                           Example: --langs eng+mya+tha
   --min-width <px>        Minimum width for upscaling small screenshots (default: 1000, 0 disables)

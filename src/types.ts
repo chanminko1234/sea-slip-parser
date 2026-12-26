@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type {
   CurrencySchema,
   DocumentTypeSchema,
+  KnownProviderSchema,
   ParsedSlipDiagnosticsSchema,
   ParsedSlipSchema,
   PreprocessDiagnosticsSchema,
@@ -10,6 +11,7 @@ import type {
 
 export type ImageInput = Buffer | string;
 
+export type KnownProvider = z.infer<typeof KnownProviderSchema>;
 export type DocumentType = z.infer<typeof DocumentTypeSchema>;
 export type Currency = z.infer<typeof CurrencySchema>;
 export type PreprocessDiagnostics = z.infer<typeof PreprocessDiagnosticsSchema>;
@@ -250,4 +252,36 @@ export interface ParserConfig {
   defaultPreprocess?: PreprocessOptions;
   defaultQr?: QrDecodeOptions;
   customParsers?: ProviderParser[];
+}
+
+export interface BatchItemSuccess {
+  index: number;
+  input: ImageInput;
+  ok: true;
+  result: ParsedSlip;
+  durationMs: number;
+}
+
+export interface BatchItemFailure {
+  index: number;
+  input: ImageInput;
+  ok: false;
+  error: string;
+  durationMs: number;
+}
+
+export type BatchItemResult = BatchItemSuccess | BatchItemFailure;
+
+export interface BatchProgressEvent {
+  completed: number;
+  total: number;
+  index: number;
+  item: BatchItemResult;
+}
+
+export interface BatchParseOptions extends ParseOptions {
+  /** Maximum number of images processed concurrently (default: 2) */
+  concurrency?: number;
+  /** Optional callback invoked as each image finishes */
+  onProgress?: (event: BatchProgressEvent) => void;
 }

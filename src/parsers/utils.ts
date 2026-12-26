@@ -147,8 +147,8 @@ export function normalizeTransactionId(raw: string | null | undefined): string |
   const noisyDigitCount = (cleaned.match(/[OoIl|S]/g) ?? []).length;
   if (digitCount > 0 && digitCount + noisyDigitCount >= cleaned.length * 0.7) {
     cleaned = cleaned
-      .replace(/(?<![A-Za-z])[Oo]|[Oo](?![A-Za-z])/g, "0")
-      .replace(/(?<![A-Za-z])[Il|]|[Il|](?![A-Za-z])/g, "1")
+      .replace(/(?<![A-HJ-NP-Za-hj-np-z])[Oo]|[Oo](?![A-HJ-NP-Za-hj-np-z])/g, "0")
+      .replace(/(?<![A-HJ-NP-Za-hj-np-z])[Il|]|[Il|](?![A-HJ-NP-Za-hj-np-z])/g, "1")
       .replace(/(?<=\d)S(?=\d)|(?<=\d)S$/g, "5");
   }
 

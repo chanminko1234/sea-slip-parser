@@ -2,15 +2,16 @@
 
 Offline-first Southeast Asia payment slip and receipt parser library + CLI in strict TypeScript (Node.js 20+, ESM).
 
-Parse screenshots from **KBZPay**, **WavePay**, **Thai PromptPay** (including EMVCo / Thai bank slip verification mini-QR payloads), and basic retail receipts locally without cloud API calls, returning strictly validated JSON output via Zod with calibrated confidence scores, structured warnings, and optional raw diagnostics.
+Parse screenshots from **KBZPay**, **WavePay**, **CB Pay**, **AYA Pay**, **Thai PromptPay**, **K PLUS (Kasikornbank)**, **SCB EASY**, and basic retail receipts locally without cloud API calls, returning strictly validated JSON output via Zod with calibrated confidence scores, structured warnings, and optional raw diagnostics.
 
 ## Features
 
-- **Local & Offline-First**: Uses `sharp`, `jsqr`, and `tesseract.js` locally — no cloud OCR API keys or third-party data exfiltration.
+- **Local & Offline-First**: Uses `sharp`, `jsqr`, and `tesseract.js` (or native system `tesseract` via `NativeTesseractEngine`) locally — no cloud OCR API keys or third-party data exfiltration.
 - **SEA-Script-Safe Preprocessing**: Normalizes orientation, gently scales compressed mobile screenshots (`minWidth`/`maxWidth`), and applies mild contrast/sharpening that preserves thin Myanmar (`mya`) and Thai (`tha`) diacritics/vowels instead of over-thresholding.
 - **Multi-Pass QR + EMVCo Parser**: Runs full-frame, targeted slip-region (`lower_half`, `lower_right`, `lower_left`, `center`), and contrast-enhanced QR passes, parsing EMVCo Merchant-Presented QR (Thai PromptPay) and Thai Bank Slip Verification Mini-QR payloads with CRC16-CCITT checksum verification.
-- **Pluggable OCR Engine**: Clean `OcrEngine` interface (`recognize(image, langs)`) so you can swap `TesseractJsEngine` for native Tesseract, PaddleOCR, Apple Vision, or custom engines.
-- **Modular Provider Parsers**: Built-in auto-detection and parsers for `kbzpay`, `wavepay`, `promptpay`, and fallback `unknown` / retail receipts, plus `registerParser(parser)` for custom providers. Handles Myanmar (`၀-၉`) and Thai (`๐-٩`) digits, multiline label-to-value layouts, noisy OCR lookalikes, and Thai Buddhist Era (`BE`) dates.
+- **Pluggable OCR Engine**: Clean `OcrEngine` interface (`recognize(image, langs)`) with built-in `TesseractJsEngine` (zero native setup) and `NativeTesseractEngine` (higher-throughput server deployments using system `tesseract`).
+- **Modular Provider Parsers**: Built-in auto-detection and parsers for `kbzpay`, `wavepay`, `cbpay`, `ayapay`, `promptpay`, `kplus`, `scbeasy`, and fallback `unknown` / retail receipts, plus `registerParser(parser)` for custom providers. Handles Myanmar (`၀-၉`) and Thai (`๐-٩`) digits, multiline label-to-value layouts, noisy OCR lookalikes, and Thai Buddhist Era (`BE`) dates.
+- **Batch Processing**: `parseBatch(inputs, { concurrency, onProgress })` with bounded concurrency and per-item error isolation.
 - **Strict Zod Validation**: Every parsed result is validated against `ParsedSlipSchema`.
 
 ## Installation
@@ -78,6 +79,42 @@ const result = await parser.parseSlip("./slip.png");
 await parser.terminate();
 ```
 
+### High-Throughput Native Tesseract Engine (`NativeTesseractEngine`)
+
+For higher-throughput servers or batch workloads where system `tesseract` (`tesseract-ocr`) is installed, prefer `NativeTesseractEngine` over `TesseractJsEngine` (WASM) for faster execution and lower memory overhead:
+
+```ts
+import { createParser, NativeTesseractEngine } from "@chanminko/sea-slip-parser";
+
+const parser = createParser({
+  ocrEngine: new NativeTesseractEngine({
+    binaryPath: "tesseract", // or absolute path
+    psm: 6,
+    oem: 1,
+    timeoutMs: 15_000,
+  }),
+  defaultLangs: ["eng", "mya", "tha"],
+});
+
+const result = await parser.parseSlip("./slip.png");
+```
+
+### Batch Processing (`parseBatch`)
+
+Process multiple slips with bounded concurrency, per-item error isolation, and progress callbacks:
+
+```ts
+import { parseBatch } from "@chanminko/sea-slip-parser";
+
+const results = await parseBatch(["./slip-1.png", "./slip-2.png", "./slip-3.png"], {
+  langs: ["eng", "mya", "tha"],
+  concurrency: 2,
+  onProgress({ completed, total, item }) {
+    console.log(`[${completed}/${total}] ok=${item.ok} (${item.durationMs}ms)`);
+  },
+});
+```
+
 ### Registering a Custom Provider Parser
 
 ```ts
@@ -123,7 +160,7 @@ SEA_SLIP_SAMPLE_PATH=./slip.png npx sea-slip-parser --langs eng+mya+tha --json
 
 | Flag | Description | Default |
 | --- | --- | --- |
-| `--provider` | `auto`, `kbzpay`, `wavepay`, `promptpay`, or `unknown` | `auto` |
+| `--provider` | `auto`, `kbzpay`, `wavepay`, `cbpay`, `ayapay`, `promptpay`, `kplus`, `scbeasy`, or `unknown` | `auto` |
 | `--langs` | OCR language codes separated by `+` or `,` (e.g. `eng+mya+tha`) | `eng` |
 | `--min-width` | Minimum width for gently upscaling small screenshots (`0` disables) | `1000` |
 | `--max-width` | Maximum width ceiling for downscaling large screenshots | `1800` |
