@@ -1,5 +1,10 @@
 # @chanminko/sea-slip-parser
 
+[![CI](https://github.com/chanminko1234/sea-slip-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/chanminko1234/sea-slip-parser/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/%40chanminko%2Fsea-slip-parser.svg)](https://www.npmjs.com/package/@chanminko/sea-slip-parser)
+[![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 Offline-first Southeast Asia payment slip and receipt parser library + CLI in strict TypeScript (Node.js 20+, ESM).
 
 Parse screenshots from **KBZPay**, **WavePay**, **CB Pay**, **AYA Pay**, **Thai PromptPay**, **K PLUS (Kasikornbank)**, **SCB EASY**, and basic retail receipts locally without cloud API calls, returning strictly validated JSON output via Zod with calibrated confidence scores, structured warnings, and optional raw diagnostics.
